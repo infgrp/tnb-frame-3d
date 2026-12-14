@@ -12,7 +12,7 @@ import { Overview } from './overview.js';
 
 const $ = (id) => document.getElementById(id);
 const COL = { T: 0xff5c6c, N: 0x3ee08f, B: 0x4fa3ff, K: 0xffc94d, Tau: 0xb98cff };
-const G = 9.8, V0 = 6, EYE = 1.25, LEAD = 9;
+const G = 9.8, V0 = 6, EYE = 1.25;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const S = {
@@ -160,21 +160,25 @@ function label(text, color) {
   sp.renderOrder = 10;
   return sp;
 }
-function arrow(color, len, r, withLabel, text) {
+function arrow(color, len, r, withLabel, text, onTop = false, lab = len * 0.32) {
   const grp = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.4 });
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.4, transparent: true, depthTest: !onTop, depthWrite: !onTop });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len * 0.8, 12), mat); shaft.position.y = len * 0.4;
   const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.8, len * 0.2, 16), mat); head.position.y = len * 0.9;
+  if (onTop) { shaft.renderOrder = head.renderOrder = text === 'T' ? 9 : 8; }
   grp.add(shaft, head);
-  if (withLabel) { const l = label(text, color); l.position.y = len + r * 6; l.scale.setScalar(len * 0.32); grp.add(l); }
+  grp.userData.mats = [mat];
+  if (withLabel) { const l = label(text, color); l.position.y = len + r * 6; l.scale.setScalar(lab); grp.add(l); grp.userData.mats.push(l.material); }
   return grp;
 }
 const Y = new THREE.Vector3(0, 1, 0);
 const tmpV = new THREE.Vector3();
 function aim(obj, d) { obj.quaternion.setFromUnitVectors(Y, tmpV.set(d[0], d[1], d[2])); }
 
-const frameArrows = { T: arrow(COL.T, 2.6, 0.055, true, 'T'), N: arrow(COL.N, 2.6, 0.055, true, 'N'), B: arrow(COL.B, 2.6, 0.055, true, 'B') };
-const leadDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+// 앞쪽 틀: T 는 시선과 거의 나란해 끝만 보이기 쉬우므로 길게, 틀은 레일 바로 위(눈높이보다 낮게) 둔다
+const frameArrows = { T: arrow(COL.T, 5.0, 0.042, true, 'T', true, 0.42), N: arrow(COL.N, 1.0, 0.032, true, 'N', true, 0.4), B: arrow(COL.B, 1.0, 0.032, true, 'B', true, 0.4) };
+const leadDot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }));
+leadDot.renderOrder = 9;
 const frameGroup = new THREE.Group(); frameGroup.add(frameArrows.T, frameArrows.N, frameArrows.B, leadDot); scene.add(frameGroup);
 
 /* ---------- 접촉원 · 접촉평면 · 중심 ---------- */
@@ -398,6 +402,7 @@ function hud(q, now) {
 
 /* ---------- 매 프레임 ---------- */
 const clock = new THREE.Clock();
+const reticle = $('reticle');
 let fovNow = 72, tour = null;
 function frame() {
   requestAnimationFrame(frame);
@@ -425,12 +430,12 @@ function frame() {
   // 몸이 느끼는 힘 f = a - g
   const aN = q.k * S.v * S.v;
   S.f = [S.aT * q.T[0] + aN * q.N[0], S.aT * q.T[1] + aN * q.N[1] + G, S.aT * q.T[2] + aN * q.N[2]];
-  // 앞쪽 지점의 틀
-  const sL = S.s + LEAD, inRange = S.c.closed || sL < S.c.L;
-  frameGroup.visible = inRange && (S.show.T || S.show.N || S.show.B);
+  // 지금 지점의 틀: 탑승자 눈앞(가운데에서 왼쪽 아래, 3.2 m 앞)에 띄운다. 화면 밖으로 나가거나 구조물에 가리지 않는다.
+  frameGroup.visible = !!(S.show.T || S.show.N || S.show.B);
   if (frameGroup.visible) {
-    const ql = sample(S.c, sL), o = V.add(ql.p, V.mul(ql.R, EYE * 0.9));
-    for (const k of ['T', 'N', 'B']) { const a = frameArrows[k]; a.position.set(...o); aim(a, ql[k]); a.visible = !!S.show[k]; }
+    const ox = -1.1, oy = -0.42, oz = 3.2;
+    const o = [eye[0] + vR.x * ox + vU.x * oy + vF.x * oz, eye[1] + vR.y * ox + vU.y * oy + vF.y * oz, eye[2] + vR.z * ox + vU.z * oy + vF.z * oz];
+    for (const k of ['T', 'N', 'B']) { const a = frameArrows[k]; a.position.set(...o); aim(a, q[k]); a.visible = !!S.show[k]; const op = S.show[k] >= 1 ? 1 : 0.22; a.userData.mats.forEach((mm) => { mm.opacity = op; }); }
     leadDot.position.set(...o);
   }
   // 접촉원
@@ -458,11 +463,12 @@ function frame() {
   for (const k of ['T', 'N', 'B']) aim(gzA[k], q[k]);
   mB.makeBasis(tmpV.set(...V.mul(q.N, -1)), new THREE.Vector3(...q.T), new THREE.Vector3(...q.B));
   gzRing.quaternion.setFromRotationMatrix(mB); gzRing.position.set(...V.mul(q.N, 1.5)); gzRing.visible = !!S.show.circle;
-  const off = new THREE.Vector3(1.6, 1.3, 6.4).applyQuaternion(camera.quaternion);
+  const off = new THREE.Vector3(3.4, 2.4, 5.2).applyQuaternion(camera.quaternion);
   gzCam.position.copy(off); gzCam.up.copy(vU); gzCam.lookAt(0, 0, 0);
   gzR.render(gzScene, gzCam);
   if (ov) ov.update(q, S.show);
   hud(q, now);
+  reticle.style.opacity = S.show.T && Math.hypot(S.look.yaw, S.look.pitch) < 0.08 && !document.body.classList.contains('swap') ? 1 : 0;
   if (tour) tour.tick();
 }
 
@@ -475,7 +481,7 @@ function setMode(m) {
 }
 function setVConst(v) { S.vConst = v; $('vConst').value = v; $('vConstOut').textContent = `${(+v).toFixed(1)} m/s`; }
 function setShow(key, on) {
-  S.show[key] = on ? 1 : 0;
+  S.show[key] = on === true ? 1 : on === false ? 0 : +on;
   const cb = document.querySelector(`#toggles input[data-show="${key}"]`); if (cb) cb.checked = !!on;
   if (track) { const o = track.getObjectByName(key); if (o) o.visible = !!on; }
 }
@@ -503,7 +509,16 @@ const app = {
 function toggleTheory(on) {
   const show = on ?? document.body.classList.contains('no-theory');
   document.body.classList.toggle('no-theory', !show); $('btnTheory').setAttribute('aria-pressed', show);
+  placeCaption();
 }
+// 자막: 이론 패널이 열려 있으면 패널 맨 위에 붙여 3D 화면을 가리지 않는다. 닫혀 있으면 계기판 바로 위에 작게.
+function placeCaption() {
+  const cap = $('caption'), dock = !document.body.classList.contains('no-theory') && innerWidth > 980;
+  if (dock && cap.parentElement !== $('theory')) $('theory').insertBefore(cap, $('live'));
+  if (!dock && cap.parentElement !== document.body) document.body.appendChild(cap);
+  cap.classList.toggle('docked', dock);
+}
+addEventListener('resize', placeCaption);
 
 function initUI() {
   $('curveChips').innerHTML = CURVES.map((d, i) => `<button class="chip" data-id="${d.id}" title="${d.note}"><kbd>${i + 1}</kbd>${d.name}</button>`).join('');
@@ -533,7 +548,7 @@ function initUI() {
     else if (k === 'r' || k === 'R') { S.s = startS(S.c); S.v = S.mode === 'gravity' ? gravV(S.s) : S.vConst; S.snap = true; }
     else if (k === 'Escape') { $('settings').hidden = true; }
   });
-  if (innerWidth <= 1100) toggleTheory(false);
+  if (innerWidth <= 1100) toggleTheory(false); else placeCaption();
 }
 
 /* ---------- 시작 ---------- */

@@ -2,14 +2,14 @@
 // 장면 설정 키: curve, mode('gravity'|'const'), vConst, frame, show{...}, theory(섹션 id), hl(계기판 강조), at[{u, set}]
 export const SCENES = [
   { curve: 'coaster', mode: 'const', vConst: 11, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 0, plane: 0, comb: 0 }, theory: 'sec-curve', restart: true },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 0, B: 0, circle: 0, plane: 0, comb: 0 }, theory: 'sec-T' },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 0, B: 0, circle: 1, plane: 0, comb: 0 }, theory: 'sec-k', hl: 'hK' },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 0, circle: 1, plane: 0, comb: 0 }, theory: 'sec-N' },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 0.3, B: 0.3, circle: 0, plane: 0, comb: 0 }, theory: 'sec-T' },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 0.3, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-k', hl: 'hK' },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-N' },
   { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 1, plane: 1, comb: 0 }, theory: 'sec-B' },
   { curve: 'torusknot', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 0, plane: 1, comb: 1 }, theory: 'sec-tau', hl: 'hTau', restart: true },
   { curve: 'torusknot', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 0, plane: 0, comb: 1 }, theory: 'sec-FS' },
   { curve: 'helix', mode: 'const', vConst: 10, frame: 'frenetN', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 1 }, theory: 'sec-helix', hl: 'graph', restart: true },
-  { curve: 'coaster', mode: 'gravity', frame: 'rmf', show: { T: 1, N: 1, B: 0, circle: 1, plane: 0, comb: 0 }, theory: 'sec-acc', hl: 'gmeter', restart: true },
+  { curve: 'coaster', mode: 'gravity', frame: 'rmf', show: { T: 1, N: 1, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-acc', hl: 'gmeter', restart: true },
   { curve: 'wave', mode: 'const', vConst: 9, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 1 }, theory: 'sec-rmf', restart: true, at: [{ u: 0.62, set: { frame: 'rmf' } }] },
   { curve: 'coaster', mode: 'gravity', frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 0 }, theory: 'sec-FS', restart: true },
 ];
@@ -34,6 +34,7 @@ export class Tour {
   stop() {
     this.on = false; this.audio.pause(); clearTimeout(this.timer); this.el.box.hidden = true;
     document.getElementById('btnTour').classList.remove('on'); this.app.highlight(null);
+    this.app.applyScene({ show: { T: 1, N: 1, B: 1 } }, true);
   }
   go(k) {
     clearTimeout(this.timer); this.i = k; this.fired.clear(); this.paused = false; this.el.play.textContent = '⏸ 멈춤';
