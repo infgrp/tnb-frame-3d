@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TNB 틀 위에 타기 — 프레네–세레 1인칭 실험실</title>
+  <meta name="description" content="3차원 곡선 위를 1인칭으로 달리며 단위접선·주법선·종법선(TNB 틀), 곡률과 비틀림, 프레네–세레 공식을 몸으로 익히는 3D 자료">
+  <meta name="theme-color" content="#0b1030">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1030'/%3E%3Cpath d='M32 34 56 28' stroke='%23ff5c6c' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 34 22 12' stroke='%234fa3ff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 34 14 50' stroke='%233ee08f' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='34' r='4' fill='%23ffc94d'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- 1인칭 시점 (three.js) -->
+  <div id="fpWrap" class="view"><canvas id="fp" aria-label="1인칭 시점 3D 화면"></canvas><div class="view-tag" id="fpTag">1인칭 시점</div></div>
+  <!-- 관찰자 시점 (Babylon.js) -->
+  <div id="ovWrap" class="view glass"><canvas id="ov" aria-label="관찰자 시점 3D 화면"></canvas>
+    <div class="view-tag">관찰자 시점 <small>색 = 곡률 κ</small></div>
+  </div>
+  <button class="chip mini" id="swap" title="두 화면 바꾸기 (V)">⇄ 바꾸기</button>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 34 56 28" stroke="#ff5c6c" stroke-width="5" stroke-linecap="round"/><path d="M32 34 22 10" stroke="#4fa3ff" stroke-width="5" stroke-linecap="round"/><path d="M32 34 14 50" stroke="#3ee08f" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="34" r="4.5" fill="#ffc94d"/></svg>
+      <div><h1>TNB 틀 위에 타기</h1><p>프레네–세레 1인칭 실험실</p></div>
+    </div>
+    <nav class="curves" id="curveChips" aria-label="곡선 고르기"></nav>
+  </header>
+
+  <div class="tools glass" id="tools">
+    <div class="seg" id="frameSeg" role="group" aria-label="시점 틀">
+      <button data-frame="frenetB" title="시선=T, 머리 위=B, 왼쪽=N">프레네 <b class="cB">B</b>↑</button>
+      <button data-frame="frenetN" title="시선=T, 머리 위=N (곡률 중심이 머리 위)">프레네 <b class="cN">N</b>↑</button>
+      <button data-frame="rmf" title="불필요한 회전이 없는 비숍 틀 (레일과 같은 틀)">회전 최소</button>
+      <button data-frame="world" title="머리 위를 하늘 쪽으로 유지">수평 유지</button>
+    </div>
+    <button class="chip" id="btnTour">▶ 해설 투어</button>
+    <button class="chip" id="btnTheory" aria-pressed="true">∑ 이론</button>
+    <button class="chip" id="btnVoice" aria-pressed="true">🔊 음성</button>
+    <button class="chip" id="btnSet" aria-expanded="false">⚙ 설정</button>
+  </div>
+
+  <div class="settings glass" id="settings" hidden>
+    <h3>달리는 방식</h3>
+    <div class="seg small" id="modeSeg">
+      <button data-mode="gravity">중력 (에너지 보존)</button>
+      <button data-mode="const">일정한 속력</button>
+    </div>
+    <label class="slider"><span>속력 <b id="vConstOut">12 m/s</b></span><input type="range" id="vConst" min="2" max="30" step="0.5" value="12"></label>
+    <label class="slider"><span>재생 빠르기 <b id="timeOut">1.0×</b></span><input type="range" id="timeScale" min="0.1" max="2" step="0.05" value="1"></label>
+    <h3>보이기</h3>
+    <div class="toggles" id="toggles">
+      <label><input type="checkbox" data-show="T" checked><i class="dot cT"></i>T 화살표</label>
+      <label><input type="checkbox" data-show="N" checked><i class="dot cN"></i>N 화살표</label>
+      <label><input type="checkbox" data-show="B" checked><i class="dot cB"></i>B 화살표</label>
+      <label><input type="checkbox" data-show="circle" checked><i class="dot cK"></i>접촉원</label>
+      <label><input type="checkbox" data-show="plane"><i class="dot cK"></i>접촉평면</label>
+      <label><input type="checkbox" data-show="comb"><i class="dot cT"></i>틀 이어 보기</label>
+      <label><input type="checkbox" data-show="pillars" checked><i class="dot"></i>지지대</label>
+      <label><input type="checkbox" data-show="dust" checked><i class="dot"></i>떠다니는 빛</label>
+    </div>
+    <h3>화질</h3>
+    <div class="seg small" id="qualSeg">
+      <button data-q="1">보통</button>
+      <button data-q="2">높음</button>
+      <button data-q="4k">4K</button>
+    </div>
+    <p class="keys">키보드 — <kbd>Space</kbd> 멈춤 · <kbd>↑</kbd><kbd>↓</kbd> 속력 · <kbd>1</kbd>~<kbd>6</kbd> 곡선 · <kbd>F</kbd> 시점 틀 · <kbd>V</kbd> 화면 바꾸기 · <kbd>T</kbd> 이론 · <kbd>R</kbd> 처음부터 · 끌기 = 둘러보기</p>
+  </div>
+
+  <!-- 계기판 -->
+  <section class="hud" id="hud" aria-label="계기판">
+    <div class="gauges glass">
+      <div class="g speed"><span class="lab">속력</span><b id="hV">0.0</b><small>m/s</small><em id="hKmh">0 km/h</em></div>
+      <div class="g"><span class="lab">곡률 <i class="cK">κ</i></span><b id="hK">0</b><small>1/m</small><em id="hR">R = ∞</em></div>
+      <div class="g"><span class="lab">비틀림 <i class="cTau">τ</i></span><b id="hTau">0</b><small>1/m</small><em id="hTauNote">&nbsp;</em></div>
+      <div class="g"><span class="lab">접선 가속도 <i class="cT">a<sub>T</sub></i></span><b id="hAT">0</b><small>m/s²</small><em>dv/dt</em></div>
+      <div class="g"><span class="lab">법선 가속도 <i class="cN">a<sub>N</sub></i></span><b id="hAN">0</b><small>m/s²</small><em>κv²</em></div>
+      <div class="gmeter" id="gmeter" title="몸이 느끼는 힘 (중력 + 가속도). 점 = 좌우·위아래, 막대 = 앞뒤">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <circle r="44" class="ring"/><circle r="22" class="ring thin"/><line x1="-46" x2="46" class="ax"/><line y1="-46" y2="46" class="ax"/>
+          <circle r="5" id="gDot" class="gdot"/>
+        </svg>
+        <div class="gbar"><i id="gBar"></i></div>
+        <span class="lab">몸이 느끼는 힘</span><b id="hG">1.00 G</b>
+      </div>
+    </div>
+    <div class="graph glass">
+      <div class="graph-head"><span><i class="sw cK"></i>곡률 κ(s)</span><span><i class="sw cTau"></i>비틀림 τ(s)</span><span class="right" id="hS">s = 0 / 0 m</span></div>
+      <canvas id="graph" aria-label="호의 길이에 따른 곡률과 비틀림 그래프 (누르면 그 지점으로 이동)"></canvas>
+    </div>
+  </section>
+  <canvas id="gz" aria-label="지금 지점의 TNB 틀"></canvas>
+  <div class="gz-tag">지금 지점의 틀</div>
+
+  <!-- 이론 (KaTeX) -->
+  <aside class="theory glass" id="theory" aria-label="이론">
+    <div class="th-head">
+      <h2>TNB 틀의 이론</h2>
+      <button class="chip mini" id="thClose" aria-label="이론 닫기">✕</button>
+    </div>
+    <div class="live" id="live" aria-live="off"></div>
+    <div class="th-body" id="thBody"></div>
+  </aside>
+
+  <!-- 해설 자막 -->
+  <div class="caption glass" id="caption" hidden>
+    <div class="cap-top"><b id="capTitle"></b><span id="capDots" class="dots"></span></div>
+    <p id="capText"></p>
+    <div class="cap-btns">
+      <button class="chip mini" id="capPrev">◀ 이전</button>
+      <button class="chip mini" id="capPlay">⏸ 멈춤</button>
+      <button class="chip mini" id="capNext">다음 ▶</button>
+      <label class="auto"><input type="checkbox" id="capAuto" checked> 자동으로 넘기기</label>
+      <button class="chip mini" id="capClose">투어 끝내기</button>
+    </div>
+  </div>
+
+  <div class="fade" id="fade"></div>
+
+  <div class="intro" id="intro">
+    <div class="intro-card glass">
+      <p class="eyebrow">벡터 미적분 · 3차원 곡선</p>
+      <h2>곡선 위를 달리면<br>세 벡터가 함께 달린다</h2>
+      <p class="lead">곡선 위의 점에는 앞을 가리키는 <b class="cT">T</b>, 휘는 쪽을 가리키는 <b class="cN">N</b>, 둘에 수직인 <b class="cB">B</b>가 붙어 다닙니다. 롤러코스터처럼 1인칭으로 타면서 곡률 <b class="cK">κ</b>와 비틀림 <b class="cTau">τ</b>를 몸으로 느껴 보세요.</p>
+      <div class="intro-btns">
+        <button class="btn primary" id="startTour">해설 들으며 타기</button>
+        <button class="btn" id="startFree">자유롭게 타기</button>
+      </div>
+      <p class="loading" id="loading">3D 엔진을 불러오는 중…</p>
+    </div>
+  </div>
+</body>
+</html>
