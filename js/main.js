@@ -229,7 +229,7 @@ function buildTrack(c) {
   const webMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), tieMat, ties.length);
   ties.forEach((q, k) => {
     const side = V.norm(V.cross(q.T, q.R));
-    bx.set(...side); by.set(...q.R); bz.set(...q.T);
+    bx.set(...V.cross(q.R, q.T)); by.set(...q.R); bz.set(...q.T);   // 오른손 순서 (x = R×T) — 왼손 순서면 회전이 엉뚱하게 나온다
     m4.makeBasis(bx, by, bz); qq.setFromRotationMatrix(m4);
     pos.set(...V.add(q.p, V.mul(q.R, -0.06))); m4.compose(pos, qq, sc); tieMesh.setMatrixAt(k, m4);
     pos.set(...V.add(q.p, V.mul(q.R, -0.33))); m4.compose(pos, qq, sc); webMesh.setMatrixAt(k, m4);
