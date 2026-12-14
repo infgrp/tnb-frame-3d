@@ -13,7 +13,7 @@ export const SECTIONS = [
   {
     id: 'sec-T', title: `단위접선벡터 \\(${T}\\)`,
     html: `<div class="box">$$${T}=\\frac{\\mathbf r'(t)}{\\lVert\\mathbf r'(t)\\rVert}=\\frac{d\\mathbf r}{ds}$$</div>
-      <p>속도벡터를 그 크기로 나눈, 길이 1인 벡터입니다. 탑승자가 나아가는 방향이므로 1인칭 화면에서는 언제나 <b class="cT">시선의 정면</b>입니다.</p>`,
+      <p>속도벡터를 그 크기로 나눈, 길이 1인 벡터입니다. 그 점에서 탑승자가 나아가는 방향, 곧 <b class="cT">레일에 접하는 방향</b>입니다. 탑승자는 앞쪽 트랙을 바라보므로 커브에서는 시선과 \\(${T}\\)가 어긋나는 것이 보입니다.</p>`,
   },
   {
     id: 'sec-k', title: `곡률 \\(${K}\\)과 접촉원`,

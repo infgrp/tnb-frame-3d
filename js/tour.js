@@ -1,17 +1,17 @@
 // 해설 투어: 단계마다 장면 설정 + Azure 음성(audio/stepNN.mp3) + 자막
 // 장면 설정 키: curve, mode('gravity'|'const'), vConst, frame, show{...}, theory(섹션 id), hl(계기판 강조), at[{u, set}]
 export const SCENES = [
-  { curve: 'coaster', mode: 'const', vConst: 11, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 0, plane: 0, comb: 0 }, theory: 'sec-curve', restart: true },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 0.3, B: 0.3, circle: 0, plane: 0, comb: 0 }, theory: 'sec-T' },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 0.3, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-k', hl: 'hK' },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-N' },
-  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 1, plane: 1, comb: 0 }, theory: 'sec-B' },
-  { curve: 'torusknot', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 0, plane: 1, comb: 1 }, theory: 'sec-tau', hl: 'hTau', restart: true },
+  { curve: 'coaster', mode: 'const', vConst: 11, frame: 'world', show: { T: 1, N: 1, B: 1, circle: 0, plane: 0, comb: 0 }, theory: 'sec-curve', restart: true },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'world', show: { T: 1, N: 0.3, B: 0.3, circle: 0, plane: 0, comb: 0 }, theory: 'sec-T' },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'world', show: { T: 1, N: 0.3, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-k', hl: 'hK' },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'world', show: { T: 1, N: 1, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-N' },
+  { curve: 'coaster', mode: 'const', vConst: 10, frame: 'world', show: { T: 1, N: 1, B: 1, circle: 1, plane: 1, comb: 0 }, theory: 'sec-B' },
+  { curve: 'torusknot', mode: 'const', vConst: 10, frame: 'world', show: { T: 1, N: 1, B: 1, circle: 0, plane: 1, comb: 1 }, theory: 'sec-tau', hl: 'hTau', restart: true },
   { curve: 'torusknot', mode: 'const', vConst: 10, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 0, plane: 0, comb: 1 }, theory: 'sec-FS' },
-  { curve: 'helix', mode: 'const', vConst: 10, frame: 'frenetN', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 1 }, theory: 'sec-helix', hl: 'graph', restart: true },
+  { curve: 'helix', mode: 'const', vConst: 10, frame: 'world', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 1 }, theory: 'sec-helix', hl: 'graph', restart: true },
   { curve: 'coaster', mode: 'gravity', frame: 'rmf', show: { T: 1, N: 1, B: 0.3, circle: 1, plane: 0, comb: 0 }, theory: 'sec-acc', hl: 'gmeter', restart: true },
   { curve: 'wave', mode: 'const', vConst: 9, frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 1 }, theory: 'sec-rmf', restart: true, at: [{ u: 0.62, set: { frame: 'rmf' } }] },
-  { curve: 'coaster', mode: 'gravity', frame: 'frenetB', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 0 }, theory: 'sec-FS', restart: true },
+  { curve: 'coaster', mode: 'gravity', frame: 'world', show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 0 }, theory: 'sec-FS', restart: true },
 ];
 
 export class Tour {

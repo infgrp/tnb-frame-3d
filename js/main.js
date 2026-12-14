@@ -12,11 +12,11 @@ import { Overview } from './overview.js';
 
 const $ = (id) => document.getElementById(id);
 const COL = { T: 0xff5c6c, N: 0x3ee08f, B: 0x4fa3ff, K: 0xffc94d, Tau: 0xb98cff };
-const G = 9.8, V0 = 6, EYE = 1.25;
+const G = 9.8, V0 = 6, EYE = 1.25, LOOK = 8, AHEAD = 3.2;   // LOOK: 시선이 향하는 앞쪽 거리, AHEAD: 틀을 붙인 트랙 지점
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const S = {
-  curveId: 'coaster', c: null, s: 0, v: 8, aT: 0, mode: 'const', vConst: 12, frame: 'frenetB', timeScale: 1, paused: false,
+  curveId: 'coaster', c: null, s: 0, v: 8, aT: 0, mode: 'const', vConst: 12, frame: 'world', timeScale: 1, paused: false,
   show: { T: 1, N: 1, B: 1, circle: 1, plane: 0, comb: 0, pillars: 1, dust: 1 }, quality: '2',
   look: { yaw: 0, pitch: 0, drag: false, last: 0 }, fade: 0, snap: true, voiceOn: true, f: [0, G, 0],
 };
@@ -176,7 +176,7 @@ const tmpV = new THREE.Vector3();
 function aim(obj, d) { obj.quaternion.setFromUnitVectors(Y, tmpV.set(d[0], d[1], d[2])); }
 
 // 앞쪽 틀: T 는 시선과 거의 나란해 끝만 보이기 쉬우므로 길게, 틀은 레일 바로 위(눈높이보다 낮게) 둔다
-const frameArrows = { T: arrow(COL.T, 5.0, 0.042, true, 'T', true, 0.42), N: arrow(COL.N, 1.0, 0.032, true, 'N', true, 0.4), B: arrow(COL.B, 1.0, 0.032, true, 'B', true, 0.4) };
+const frameArrows = { T: arrow(COL.T, 2.6, 0.045, true, 'T', true, 0.42), N: arrow(COL.N, 1.6, 0.04, true, 'N', true, 0.42), B: arrow(COL.B, 1.6, 0.04, true, 'B', true, 0.42) };
 const leadDot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }));
 leadDot.renderOrder = 9;
 const frameGroup = new THREE.Group(); frameGroup.add(frameArrows.T, frameArrows.N, frameArrows.B, leadDot); scene.add(frameGroup);
@@ -402,7 +402,6 @@ function hud(q, now) {
 
 /* ---------- 매 프레임 ---------- */
 const clock = new THREE.Clock();
-const reticle = $('reticle');
 let fovNow = 72, tour = null;
 function frame() {
   requestAnimationFrame(frame);
@@ -413,7 +412,9 @@ function frame() {
   // 탑승자 시점
   const eye = V.add(q.p, V.mul(q.R, EYE));
   camera.position.set(...eye);
-  vF.set(...q.T);
+  // 시선: 실제 탑승자처럼 LOOK m 앞의 트랙을 바라본다 (T 와 같지 않으므로 커브에서 T 가 시선과 어긋나며 움직인다)
+  const qLk = sample(S.c, S.s + LOOK), tgt = V.add(qLk.p, V.mul(qLk.R, EYE));
+  vF.set(...V.norm(V.sub(tgt, eye)));
   vU.set(...upOf(q)); vU.addScaledVector(vF, -vU.dot(vF)).normalize();
   vR.crossVectors(vF, vU).normalize();
   vBack.copy(vF).negate();
@@ -430,12 +431,12 @@ function frame() {
   // 몸이 느끼는 힘 f = a - g
   const aN = q.k * S.v * S.v;
   S.f = [S.aT * q.T[0] + aN * q.N[0], S.aT * q.T[1] + aN * q.N[1] + G, S.aT * q.T[2] + aN * q.N[2]];
-  // 지금 지점의 틀: 탑승자 눈앞(가운데에서 왼쪽 아래, 3.2 m 앞)에 띄운다. 화면 밖으로 나가거나 구조물에 가리지 않는다.
-  frameGroup.visible = !!(S.show.T || S.show.N || S.show.B);
+  // TNB 틀: 탑승자 바로 앞 AHEAD m 지점의 레일 위에 붙인다. 트랙을 따라 함께 움직이고 돈다.
+  const inRange = S.c.closed || S.s + AHEAD < S.c.L;
+  frameGroup.visible = inRange && !!(S.show.T || S.show.N || S.show.B);
   if (frameGroup.visible) {
-    const ox = -1.1, oy = -0.42, oz = 3.2;
-    const o = [eye[0] + vR.x * ox + vU.x * oy + vF.x * oz, eye[1] + vR.y * ox + vU.y * oy + vF.y * oz, eye[2] + vR.z * ox + vU.z * oy + vF.z * oz];
-    for (const k of ['T', 'N', 'B']) { const a = frameArrows[k]; a.position.set(...o); aim(a, q[k]); a.visible = !!S.show[k]; const op = S.show[k] >= 1 ? 1 : 0.22; a.userData.mats.forEach((mm) => { mm.opacity = op; }); }
+    const qa = sample(S.c, S.s + AHEAD), o = V.add(qa.p, V.mul(qa.R, 0.45));
+    for (const k of ['T', 'N', 'B']) { const a = frameArrows[k]; a.position.set(...o); aim(a, qa[k]); a.visible = !!S.show[k]; const op = S.show[k] >= 1 ? 1 : 0.22; a.userData.mats.forEach((mm) => { mm.opacity = op; }); }
     leadDot.position.set(...o);
   }
   // 접촉원
@@ -468,7 +469,6 @@ function frame() {
   gzR.render(gzScene, gzCam);
   if (ov) ov.update(q, S.show);
   hud(q, now);
-  reticle.style.opacity = S.show.T && Math.hypot(S.look.yaw, S.look.pitch) < 0.08 && !document.body.classList.contains('swap') ? 1 : 0;
   if (tour) tour.tick();
 }
 
